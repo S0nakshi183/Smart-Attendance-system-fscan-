@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block content %}
+<h4>Attendance Reports</h4>
+
+<form id="reportForm" class="card p-3 mb-3 row g-2 flex-row" data-mode="{{ mode }}">
+  <div class="col-md-3">
+    <select id="mode" name="mode" class="form-select">
+      <option value="daily">Daily (by class)</option>
+      <option value="monthly">Monthly (by student)</option>
+    </select>
+  </div>
+  <div class="col-md-3">
+    <input id="dateBox" type="date" name="date" value="{{ d }}" class="form-control">
+  </div>
+  <div class="col-md-3">
+    <input id="monthBox" type="month" name="month" value="{{ m }}" class="form-control">
+  </div>
+  <div class="col-md-3">
+    <button class="btn btn-primary w-100">Generate</button>
+  </div>
+</form>
+
+<p class="text-muted">
+  {% if mode == 'daily' %}Showing date {{ d }}{% else %}Showing month {{ m }}{% endif %}
+</p>
+
+<div class="card p-3 mb-3">
+  <canvas id="chart" height="90" data-rows='{{ rows|tojson }}'></canvas>
+</div>
+
+<div class="card p-2 table-responsive">
+  <table class="table mb-0">
+    <tr>
+      <th>{% if mode == 'daily' %}Class{% else %}Student{% endif %}</th>
+      <th>Present</th>
+      <th>Absent</th>
+      <th>%</th>
+    </tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.label }}</td>
+      <td>{{ r.present }}</td>
+      <td>{{ r.absent }}</td>
+      <td><span class="badge bg-{{ 'success' if r.pct >= 75 else 'danger' }}">{{ r.pct }}%</span></td>
+    </tr>
+    {% else %}
+    <tr><td colspan="4" class="text-muted">No attendance for this period.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  const form = document.getElementById('reportForm');
+  const modeBox = document.getElementById('mode');
+  modeBox.value = form.dataset.mode;
+
+  function toggleBoxes() {
+    const daily = modeBox.value === 'daily';
+    document.getElementById('dateBox').style.display = daily ? '' : 'none';
+    document.getElementById('monthBox').style.display = daily ? 'none' : '';
+  }
+  toggleBoxes();
+  modeBox.addEventListener('change', toggleBoxes);
+
+  const canvas = document.getElementById('chart');
+  const rows = JSON.parse(canvas.dataset.rows);
+  new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels: rows.map(r => r.label),
+      datasets: [
+        { label: 'Present', data: rows.map(r => r.present), backgroundColor: '#1565c0' },
+        { label: 'Absent', data: rows.map(r => r.absent), backgroundColor: '#ef5350' }
+      ]
+    }
+  });
+</script>
+{% endblock %}

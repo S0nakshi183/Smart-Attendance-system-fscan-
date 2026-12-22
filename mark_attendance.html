@@ -1,0 +1,19 @@
+{% extends 'base.html' %}{% block content %}<h4>Mark Attendance</h4>
+<form method="get" class="card p-3 mb-3 row g-2 flex-row">
+<div class="col-md-5"><select name="subject_id" class="form-select" required><option value="">Select class - subject</option>
+{% for s in subs %}<option value="{{ s.id }}" {{ 'selected' if sub and sub.id==s.id }}>{{ s.class_name }} - {{ s.name }}</option>{% endfor %}</select></div>
+<div class="col-md-4"><input type="date" name="date" value="{{ d }}" max="{{ today }}" class="form-control" required></div>
+<div class="col-md-3"><button class="btn btn-primary w-100">Load students</button></div></form>
+{% if sub %}<form method="post" class="card p-3">
+<input type="hidden" name="subject_id" value="{{ sub.id }}"><input type="hidden" name="date" value="{{ d }}">
+<div class="d-flex justify-content-between flex-wrap gap-2 mb-2"><h6>{{ sub.class_name }} - {{ sub.name }} | {{ d }}</h6>
+<div><button type="button" class="btn btn-sm btn-outline-success" onclick="markAll('PRESENT')">All Present</button>
+<button type="button" class="btn btn-sm btn-outline-danger" onclick="markAll('ABSENT')">All Absent</button></div></div>
+<div class="table-responsive"><table class="table"><tr><th>Roll</th><th>Name</th><th>Status</th></tr>
+{% for s in students %}<tr><td>{{ s.roll_no }}</td><td>{{ s.name }}</td><td>
+<input type="radio" class="btn-check" name="status_{{ s.id }}" id="p{{ s.id }}" value="PRESENT" {{ 'checked' if s.status!='ABSENT' }}>
+<label class="btn btn-sm btn-outline-success" for="p{{ s.id }}">Present</label>
+<input type="radio" class="btn-check" name="status_{{ s.id }}" id="a{{ s.id }}" value="ABSENT" {{ 'checked' if s.status=='ABSENT' }}>
+<label class="btn btn-sm btn-outline-danger" for="a{{ s.id }}">Absent</label></td></tr>
+{% else %}<tr><td colspan="3" class="text-muted">No students in this class.</td></tr>{% endfor %}</table></div>
+{% if students %}<button class="btn btn-primary">Save Attendance</button>{% endif %}</form>{% endif %}{% endblock %}

@@ -1,0 +1,15 @@
+{% extends 'base.html' %}{% block content %}<h4>Students</h4>
+<div class="card p-3 mb-3"><form id="entityForm" method="post" action="{{ url_for('student_save') }}" class="row g-2">
+<input type="hidden" name="id">
+<div class="col-md-3"><input name="name" class="form-control" placeholder="Full name" required></div>
+<div class="col-md-2"><input name="roll_no" class="form-control" placeholder="Roll no (login)" required></div>
+<div class="col-md-3"><select name="class_id" class="form-select" required><option value="">Class</option>
+{% for c in classes %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+<div class="col-md-2"><input name="password" class="form-control" placeholder="Password (default: roll no)"></div>
+<div class="col-md-2 d-flex gap-1"><button class="btn btn-primary">Save</button><button type="button" class="btn btn-outline-secondary" onclick="resetForm()">New</button></div></form></div>
+<form class="d-flex mb-2 gap-2"><input name="q" value="{{ q }}" class="form-control" placeholder="Search name or roll no"><button class="btn btn-primary">Search</button></form>
+<div class="card p-2 table-responsive"><table class="table table-hover mb-0"><tr><th>Roll</th><th>Name</th><th>Class</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r.roll_no }}</td><td>{{ r.name }}</td><td>{{ r.class_name }}</td><td class="text-end">
+<button class="btn btn-sm btn-outline-primary" data-id="{{ r.id }}" data-name="{{ r.name }}" data-roll_no="{{ r.roll_no }}" data-class_id="{{ r.class_id }}" onclick="editRow(this)">Edit</button>
+<form method="post" action="{{ url_for('delete', kind='student', id=r.id) }}" class="d-inline" onsubmit="return confirm('Delete this student and all their attendance?')"><button class="btn btn-sm btn-outline-danger">Delete</button></form></td></tr>
+{% else %}<tr><td colspan="4" class="text-muted">No students found.</td></tr>{% endfor %}</table></div>{% endblock %}

@@ -1,0 +1,29 @@
+{% extends 'base.html' %}{% block content %}<h4>Face Enrollment</h4>
+<div class="card p-3 mb-3"><div class="row g-3"><div class="col-md-5">
+<select id="stu" class="form-select mb-2"><option value="">Select student</option>
+{% for r in rows %}<option value="{{ r.id }}">{{ r.roll_no }} - {{ r.name }} ({{ r.class_name }})</option>{% endfor %}</select>
+<div id="msg" class="text-muted mb-2">Loading face models...</div>
+<button id="cam" class="btn btn-outline-primary btn-sm">Start camera</button>
+<button id="cap" class="btn btn-primary btn-sm" disabled>Capture sample (<span id="cnt">0</span>)</button>
+<button id="sav" class="btn btn-success btn-sm" disabled>Save samples</button></div>
+<div class="col-md-7"><video id="vid" autoplay muted playsinline class="w-100 rounded bg-dark"></video></div></div></div>
+<div class="card p-2 table-responsive"><table class="table mb-0"><tr><th>Roll</th><th>Name</th><th>Class</th><th>Face samples</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r.roll_no }}</td><td>{{ r.name }}</td><td>{{ r.class_name }}</td>
+<td><span class="badge bg-{{ 'success' if r.samples>=3 else 'warning' }}">{{ r.samples }}</span></td><td class="text-end">
+{% if r.samples %}<form method="post" action="{{ url_for('faces_clear', sid=r.id) }}" class="d-inline" onsubmit="return confirm('Remove face samples?')"><button class="btn btn-sm btn-outline-danger">Clear</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="text-muted">Add students first.</td></tr>{% endfor %}</table></div>{% endblock %}
+{% block scripts %}<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js"></script>
+<script>
+const M='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/',$=i=>document.getElementById(i);let S=[];
+const opt=()=>new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:0.5});
+Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(M),faceapi.nets.faceLandmark68Net.loadFromUri(M),faceapi.nets.faceRecognitionNet.loadFromUri(M)])
+.then(()=>$('msg').textContent='Models ready. Select a student and start the camera.').catch(()=>$('msg').textContent='Could not load face models. Check your internet.');
+$('cam').onclick=async()=>{try{$('vid').srcObject=await navigator.mediaDevices.getUserMedia({video:true});$('cap').disabled=false;}catch(e){$('msg').textContent='Camera blocked. Allow camera permission in the browser.';}};
+$('cap').onclick=async()=>{const r=await faceapi.detectSingleFace($('vid'),opt()).withFaceLandmarks().withFaceDescriptor();
+ if(!r){$('msg').textContent='No face found. Face the camera in good light.';return;}
+ S.push(Array.from(r.descriptor));$('cnt').textContent=S.length;$('sav').disabled=S.length<3;
+ $('msg').textContent=S.length<3?'Take at least 3 samples (turn head slightly).':'Ready to save.';};
+$('sav').onclick=async()=>{if(!$('stu').value){$('msg').textContent='Select a student first.';return;}
+ const res=await fetch('{{ url_for("faces_save") }}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({student_id:$('stu').value,descriptors:S,replace:true})});
+ const j=await res.json();if(j.ok){location.reload();}else{$('msg').textContent='Error: '+j.msg;}};
+</script>{% endblock %}

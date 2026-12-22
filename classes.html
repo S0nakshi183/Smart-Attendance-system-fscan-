@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% block content %}<h4>Classes</h4>
+<div class="card p-3 mb-3"><form id="entityForm" method="post" action="{{ url_for('class_save') }}" class="row g-2">
+<input type="hidden" name="id"><div class="col-md-6"><input name="name" class="form-control" placeholder="Class name e.g. BCA Year 1" required></div>
+<div class="col-md-3 d-flex gap-1"><button class="btn btn-primary">Save</button><button type="button" class="btn btn-outline-secondary" onclick="resetForm()">New</button></div></form></div>
+<div class="card p-2"><table class="table mb-0"><tr><th>Class</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r.name }}</td><td class="text-end">
+<button class="btn btn-sm btn-outline-primary" data-id="{{ r.id }}" data-name="{{ r.name }}" onclick="editRow(this)">Edit</button>
+<form method="post" action="{{ url_for('delete', kind='class', id=r.id) }}" class="d-inline" onsubmit="return confirm('Delete this class?')"><button class="btn btn-sm btn-outline-danger">Delete</button></form></td></tr>
+{% else %}<tr><td colspan="2" class="text-muted">No classes yet. Add one first.</td></tr>{% endfor %}</table></div>{% endblock %}

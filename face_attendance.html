@@ -1,0 +1,50 @@
+{% extends 'base.html' %}{% block content %}<h4>Face Attendance</h4>
+<form method="get" class="card p-3 mb-3 row g-2 flex-row">
+<div class="col-md-5"><select name="subject_id" class="form-select" required><option value="">Select class - subject</option>
+{% for s in subs %}<option value="{{ s.id }}" {{ 'selected' if sub and sub.id==s.id }}>{{ s.class_name }} - {{ s.name }}</option>{% endfor %}</select></div>
+<div class="col-md-4"><input type="date" name="date" value="{{ d }}" max="{{ today }}" class="form-control" required></div>
+<div class="col-md-3"><button class="btn btn-primary w-100">Load class</button></div></form>
+{% if sub %}<div class="row g-3"><div class="col-md-6"><div class="card p-3">
+<div id="msg" class="text-muted mb-2">Loading face models...</div>
+<div style="position:relative"><video id="vid" autoplay muted playsinline class="w-100 rounded bg-dark"></video>
+<canvas id="ov" style="position:absolute;left:0;top:0;width:100%;height:100%"></canvas></div>
+<button id="cam" class="btn btn-primary mt-2" disabled>Start scanning</button></div></div>
+<div class="col-md-6"><form method="post" action="{{ url_for('mark_attendance') }}" class="card p-3" onsubmit="return build()">
+<input type="hidden" name="subject_id" value="{{ sub.id }}"><input type="hidden" name="date" value="{{ d }}">
+<h6>{{ sub.class_name }} - {{ sub.name }} | {{ d }}</h6><p class="small text-muted">Green box = recognised. Yellow = confirming (needs 3 matches in a row). Fix mistakes by hand, then save.</p>
+<table class="table"><tr><th>Roll</th><th>Name</th><th>Present</th></tr>
+{% for s in students %}<tr><td>{{ s.roll_no }}</td><td>{{ s.name }}</td><td><input type="checkbox" class="form-check-input chk" id="c{{ s.id }}" data-id="{{ s.id }}"></td></tr>
+{% else %}<tr><td colspan="3" class="text-muted">No students in this class.</td></tr>{% endfor %}</table>
+{% if students %}<button class="btn btn-primary">Save Attendance</button>{% endif %}</form></div></div>{% endif %}{% endblock %}
+{% block scripts %}{% if sub %}<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js"></script>
+<script>
+const M='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/',$=i=>document.getElementById(i),NEED=3;
+let matcher=null,busy=false,timer=null,stream=null;const streak={};
+const opt=()=>new faceapi.TinyFaceDetectorOptions({inputSize:512,scoreThreshold:0.5});
+function build(){const f=document.querySelector('form[method=post]');document.querySelectorAll('.chk').forEach(c=>{
+ [['status_',c.checked?'PRESENT':'ABSENT'],['method_',c.checked&&c.dataset.face==='1'?'FACE':'MANUAL']].forEach(p=>{
+ const h=document.createElement('input');h.type='hidden';h.name=p[0]+c.dataset.id;h.value=p[1];f.appendChild(h);});});return true;}
+Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(M),faceapi.nets.faceLandmark68Net.loadFromUri(M),faceapi.nets.faceRecognitionNet.loadFromUri(M),
+ fetch('{{ url_for("api_faces", subject_id=sub.id) }}').then(r=>r.json())]).then(r=>{const data=r[3];
+ const L=data.map(x=>new faceapi.LabeledFaceDescriptors(String(x.id),x.descriptors.map(d=>new Float32Array(d))));
+ if(!L.length){$('msg').textContent='No enrolled faces for this class. Ask the admin to enroll students first.';return;}
+ matcher=new faceapi.FaceMatcher(L,0.5);$('msg').textContent='Ready. Click Start scanning.';$('cam').disabled=false;})
+ .catch(()=>$('msg').textContent='Could not load face models. Check your internet.');
+async function scan(){if(busy)return;busy=true;const v=$('vid'),cv=$('ov');
+ if(v.videoWidth){cv.width=v.videoWidth;cv.height=v.videoHeight;}
+ const rs=await faceapi.detectAllFaces(v,opt()).withFaceLandmarks().withFaceDescriptors();
+ const ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);ctx.lineWidth=3;ctx.font='bold 22px sans-serif';
+ const seen=new Set();
+ rs.forEach(r=>{const b=matcher.findBestMatch(r.descriptor),x=r.detection.box;let name='unknown',col='#ef5350';
+  const c=b.label!=='unknown'?$('c'+b.label):null;
+  if(c){seen.add(b.label);streak[b.label]=(streak[b.label]||0)+1;name=c.closest('tr').children[1].textContent;
+   if(streak[b.label]>=NEED){c.checked=true;c.dataset.face='1';col='#2e7d32';}else{col='#f9a825';name+=' ('+streak[b.label]+'/'+NEED+')';}}
+  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.strokeRect(x.x,x.y,x.width,x.height);ctx.fillText(name,x.x,Math.max(22,x.y-6));});
+ Object.keys(streak).forEach(k=>{if(!seen.has(k))streak[k]=0;});
+ $('msg').textContent=rs.length+' face(s) seen. Present ticked: '+document.querySelectorAll('.chk:checked').length;busy=false;}
+$('cam').onclick=async()=>{if(timer){clearInterval(timer);timer=null;$('cam').textContent='Start scanning';
+  $('ov').getContext('2d').clearRect(0,0,$('ov').width,$('ov').height);return;}
+ try{if(!stream){stream=await navigator.mediaDevices.getUserMedia({video:true});$('vid').srcObject=stream;}
+  timer=setInterval(scan,900);$('cam').textContent='Stop scanning';}
+ catch(e){$('msg').textContent='Camera blocked. Allow camera permission in the browser.';}};
+</script>{% endif %}{% endblock %}

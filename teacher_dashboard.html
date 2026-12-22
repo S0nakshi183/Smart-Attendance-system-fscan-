@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% block content %}<h4>Welcome, {{ t.name }}</h4>
+<div class="card p-2 table-responsive mt-3"><table class="table mb-0"><tr><th>Class</th><th>Subject</th><th>Students</th><th>Present</th><th>Absent</th><th>Attendance %</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r.class_name }}</td><td>{{ r.name }}</td><td>{{ r.total_students }}</td><td>{{ r.present }}</td><td>{{ r.absent }}</td>
+<td><span class="badge bg-{{ 'success' if r.pct>=75 else 'danger' }}">{{ r.pct }}%</span></td>
+<td><a class="btn btn-sm btn-primary" href="{{ url_for('mark_attendance', subject_id=r.id) }}">Mark</a></td></tr>
+{% else %}<tr><td colspan="7" class="text-muted">No subjects assigned yet. Ask the admin.</td></tr>{% endfor %}</table></div>{% endblock %}

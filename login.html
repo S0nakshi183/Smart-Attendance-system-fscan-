@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% block content %}
+<div class="login-box card p-4"><h3 class="text-center">🎓 Smart Attendance</h3>
+<p class="text-center text-muted">Sign in as Admin, Teacher or Student</p>
+<form method="post"><div class="mb-3"><label class="form-label">Username</label><input name="username" class="form-control" required autofocus></div>
+<div class="mb-3"><label class="form-label">Password</label><input type="password" name="password" class="form-control" required></div>
+<button class="btn btn-primary w-100">Login</button></form>
+<div class="text-center mt-3">New admin? <a href="{{ url_for('register') }}">Create account</a></div>
+<small class="text-muted mt-2">Accounts are created by the admin. Students log in with their roll number.</small></div>
+{% endblock %}

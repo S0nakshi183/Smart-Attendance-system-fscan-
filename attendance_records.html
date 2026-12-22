@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block content %}<h4>Attendance Records</h4>
+<form class="card p-3 mb-3 row g-2 flex-row">
+<div class="col-md-2"><input type="date" name="date" value="{{ a.get('date','') }}" class="form-control"></div>
+<div class="col-md-3"><select name="class_id" class="form-select"><option value="">All classes</option>{% for c in classes %}<option value="{{ c.id }}" {{ 'selected' if a.get('class_id')==c.id|string }}>{{ c.name }}</option>{% endfor %}</select></div>
+<div class="col-md-3"><select name="subject_id" class="form-select"><option value="">All subjects</option>{% for s in subjects %}<option value="{{ s.id }}" {{ 'selected' if a.get('subject_id')==s.id|string }}>{{ s.name }}</option>{% endfor %}</select></div>
+<div class="col-md-2"><input name="q" value="{{ a.get('q','') }}" class="form-control" placeholder="Name / roll"></div>
+<div class="col-md-2"><button class="btn btn-primary w-100">Filter</button></div></form>
+<div class="card p-2 table-responsive"><table class="table table-hover mb-0"><tr><th>Date</th><th>Roll</th><th>Name</th><th>Class</th><th>Subject</th><th>Status</th><th>Method</th></tr>
+{% for r in rows %}<tr><td>{{ r.att_date }}</td><td>{{ r.roll_no }}</td><td>{{ r.name }}</td><td>{{ r.class_name }}</td><td>{{ r.subject }}</td>
+<td><span class="badge bg-{{ 'success' if r.status=='PRESENT' else 'danger' }}">{{ r.status }}</span></td>
+<td><span class="badge bg-{{ 'info' if r.method=='FACE' else 'secondary' }}">{{ r.method }}</span></td></tr>
+{% else %}<tr><td colspan="7" class="text-muted">No records found.</td></tr>{% endfor %}</table></div>{% endblock %}
